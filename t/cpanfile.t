@@ -24,6 +24,9 @@ for my $line (split /\n/, $src) {
 for my $module (qw( AnyEvent Carp Fcntl ITM )) {
   ok(exists $phase{runtime}{$module}, $module.' is declared as runtime dependency');
 }
+ok(exists $phase{runtime}{perl}, 'the minimum perl is declared');
+is($phase{runtime}{perl}, '5.008', 'the minimum perl is 5.008 (proven with perl 5.8.9)');
+is($phase{runtime}{ITM}, '0.200', 'ITM is pinned to the release this one is cut with');
 ok(exists $phase{test}{'Test::More'}, 'Test::More is declared for test');
 ok(exists $phase{develop}{'PAR::Packer'}, 'PAR::Packer (bundle.bat) is declared for develop');
 

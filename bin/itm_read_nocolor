@@ -2,7 +2,7 @@
 # PODNAME: itm_read_nocolor
 # ABSTRACT: Simple ITM Reader (No Color)
 
-our $VERSION = '0.101';
+our $VERSION = '0.200';
 
 use strict;
 use warnings;

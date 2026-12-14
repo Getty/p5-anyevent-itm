@@ -53,6 +53,7 @@ for my $name ( sort keys %script ) {
   like( $lines[2], qr/\A$ts > tail\n\z/, $name.': partial last line flushed at EOF' );
   my $stderr = do { open my $e, '<', $err or die $!; local $/; <$e> };
   like( $stderr, qr/EOF/, $name.': EOF reported' );
+  is( scalar( () = $stderr =~ /EOF/g ), 1, $name.': EOF reported once' );
   unlike( $stderr, qr/Term::ANSIColor|Can't locate/, $name.': no load failure' );
 }
 

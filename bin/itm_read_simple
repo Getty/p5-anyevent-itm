@@ -34,7 +34,6 @@ $cv->cb(sub {
   my $cv = shift;
   AnyEvent::ITM::print_ts('>',$buf) if length $buf;   # flush trailing partial line
   $buf = '';
-  warn $cv->recv;
 });
 
 my $cmd;

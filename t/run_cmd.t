@@ -40,6 +40,35 @@ is( $cmd->{exit_code}, 0, 'exit_code is 0 when a signal ended it' );
   like( $out, qr/\A\d{4}-\d\d-\d\d \d\d:\d\d:\d\d > hello\n\z/, 'print_ts line format' );
 }
 
+# a last line without a newline is printed, not lost, once the command ended
+{
+  sub capture_run {
+    my @cmd = @_;
+    my ( $out, $err ) = ( q{}, q{} );
+    open my $save_out, '>&', \*STDOUT or die "dup: $!";
+    open my $save_err, '>&', \*STDERR or die "dup: $!";
+    close STDOUT;
+    close STDERR;
+    open STDOUT, '>', \$out or die "redirect: $!";
+    open STDERR, '>', \$err or die "redirect: $!";
+    my $cmd = AnyEvent::ITM->run_cmd(@cmd);
+    my $guard = AE::timer 10, 0, sub { $cmd->{cv}->send('timeout') };
+    $cmd->{cv}->recv;
+    my $w = AE::cv;
+    my $settle = AE::timer 0.5, 0, sub { $w->send };
+    $w->recv;
+    close STDOUT;
+    close STDERR;
+    open STDOUT, '>&', $save_out or die "restore: $!";
+    open STDERR, '>&', $save_err or die "restore: $!";
+    return ( $out, $err );
+  }
+
+  my ( $out, $err ) = capture_run( 'sh', '-c', 'printf one; printf "two\nthree" >&2' );
+  like( $out, qr/\A\d{4}-\d\d-\d\d \d\d:\d\d:\d\d > one\n\z/, 'unterminated stdout line is printed' );
+  like( $err, qr/ 2> two\n.* 2> three\n\z/s, 'unterminated stderr line is printed after the complete one' );
+}
+
 eval { AnyEvent::ITM->run_cmd() };
 like( $@, qr/no command/, 'run_cmd without a command dies' );
 

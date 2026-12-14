@@ -134,31 +134,31 @@ sub run_cmd {
     proc => $proc,
   );
 
-  $cmd{hout} = AnyEvent::Handle->new(
-    fh      => $out_r,
-    on_read => sub {
-      my ($h) = @_;
-      $h->push_read(line => sub {
-        my ($h, $line) = @_;
-        print_ts('>', $line);
-      });
-    },
-    on_eof   => sub { shift->destroy },
-    on_error => sub { shift->destroy },
-  );
-
-  $cmd{herr} = AnyEvent::Handle->new(
-    fh      => $err_r,
-    on_read => sub {
-      my ($h) = @_;
-      $h->push_read(line => sub {
-        my ($h, $line) = @_;
-        print_ts('2>', $line);
-      });
-    },
-    on_eof   => sub { shift->destroy },
-    on_error => sub { shift->destroy },
-  );
+  for my $stream ( [ hout => '>', $out_r ], [ herr => '2>', $err_r ] ) {
+    my ( $key, $label, $fh ) = @{$stream};
+    # what is left in the buffer when the pipe closes is a last line without
+    # a newline: print it instead of dropping it
+    my $finish = sub {
+      my ( $h ) = @_;
+      if ( defined $h->{rbuf} && length $h->{rbuf} ) {
+        print_ts( $label, $h->{rbuf} );
+        $h->{rbuf} = '';
+      }
+      $h->destroy;
+    };
+    $cmd{$key} = AnyEvent::Handle->new(
+      fh      => $fh,
+      on_read => sub {
+        my ( $h ) = @_;
+        $h->push_read(line => sub {
+          my ( $h, $line ) = @_;
+          print_ts( $label, $line );
+        });
+      },
+      on_eof   => $finish,
+      on_error => $finish,
+    );
+  }
 
   $proc->cb(sub {
     my $raw = shift->recv;                 # like $?

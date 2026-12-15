@@ -47,9 +47,9 @@ sub print_ts {
   } else {
     print STDOUT _ts()." $label $line\n";
   }
-};
+}
 
-=method print_ts
+=func print_ts
 
   AnyEvent::ITM::print_ts('>', $line);
 
@@ -113,7 +113,8 @@ Opens C<$file> non-blocking and calls the callback with C<($handle, $itm)>
 for every packet read from it. A pipe is opened read-write, so it stays open
 when the writer goes away; a character device is opened without a
 controlling terminal; anything else is opened read-only. Croaks when the file
-cannot be opened.
+is missing, the callback is not a code reference, or the file cannot be
+opened.
 
 The optional C<$cv> receives C<EOF> at the end of the file and
 C<"$fatal: $message"> on a read error; the handle is destroyed in both
@@ -182,8 +183,9 @@ sub run_cmd {
   my $exit_code = $cmd->{cv}->recv;
 
 Starts C<@command> and prints each line of its output through C<print_ts>,
-with the label C<E<gt>> for stdout and C<2E<gt>> for stderr. Croaks without a
-command.
+with the label C<E<gt>> for stdout and C<2E<gt>> for stderr. A last line
+without a newline is printed when the command closes its output. Croaks
+without a command.
 
 Returns a hashref with C<cv> (sent the exit code when the command ended),
 C<proc>, C<hout> and C<herr> (the process and the two pipe handles). Once the
@@ -197,7 +199,12 @@ pipe handles live in it, and the command dies with the hashref.
 
 1;
 
+=encoding utf8
+
 =head1 SYNOPSIS
+
+  use AnyEvent;
+  use AnyEvent::ITM;
 
   my $cv = AE::cv;
   my $handle = AnyEvent::ITM->handle($file, sub {
@@ -206,12 +213,49 @@ pipe handles live in it, and the command dies with the hashref.
       printf("[%u]%s", $itm->source, $itm->payload);
     }
   }, $cv);
-  $cv->recv;
+  my $result = $cv->recv;    # "EOF", or "$fatal: $message" on a read error
 
-or without $cv, it will start its own and does $cv->recv on its own.
+Without C<$cv> the call starts its own and waits for it before it returns:
 
   AnyEvent::ITM->handle($file, sub { ... });
 
+The read type works on any L<AnyEvent::Handle> as well:
+
+  $handle->push_read( itm => sub {
+    my ( $handle, $itm ) = @_;
+    ...
+  });
+
 =head1 DESCRIPTION
 
-Process ITM/SWO Debugging data.
+Reads the ITM/SWO instrumentation trace of an ARM Cortex-M target inside an
+L<AnyEvent> event loop. The wire format itself is decoded by L<ITM>; this
+distribution frames the packets out of a byte stream and calls your callback
+with the decoded packet objects (L<ITM::Instrumentation>,
+L<ITM::HardwareSource>, L<ITM::Sync>, L<ITM::Overflow>).
+
+Loading the module registers the read type C<itm> with L<AnyEvent::Handle>.
+It follows these rules:
+
+=over 4
+
+=item * The callback gets C<($handle, $itm_object)>.
+
+=item * A successful read consumes exactly one packet: the header byte plus the
+payload the header announces.
+
+=item * A partial packet is never consumed. The read waits for more data and
+returns without calling the callback.
+
+=back
+
+C<handle> opens a file, pipe or device for you and feeds it through that read
+type, C<run_cmd> runs a command next to it and prints its output with
+timestamps. The two programs L<itm_read_simple> and L<itm_read_nocolor> are
+built on exactly these functions.
+
+=seealso
+
+L<ITM>, L<AnyEvent>, L<AnyEvent::Handle>, L<itm_read_simple>,
+L<itm_read_nocolor>
+

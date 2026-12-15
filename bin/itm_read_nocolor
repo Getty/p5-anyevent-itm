@@ -46,13 +46,13 @@ warn $cv->recv;
 
 =encoding utf8
 
-=head1 SYNOPSIS
+=synopsis
 
   itm_read_nocolor openocd.itmlog
 
 or directly run openocd with it:
 
-  itm_read_nocolor openocd.itmlog openocd.itmlog openocd -c "program main.bin verify reset 0x08000000; reset run;"
+  itm_read_nocolor openocd.itmlog openocd -c "program main.bin verify reset 0x08000000; reset run;"
 
 In the openocd.cfg (for a 72MHz ARM)
 
@@ -63,8 +63,66 @@ Best is to make a fifo for the exchange (more stable)
 
   mkfifo openocd.itmlog
 
-=head1 DESCRIPTION
+The output is one timestamped line per line the target printed:
 
-Displays ITM/SWO Debugging data.
+  2026-12-15 10:31:07 > hello from the target
+
+=description
+
+Reads the ITM/SWO instrumentation trace from a file, a fifo or a character
+device (for example C</dev/ttyACM0>) with L<AnyEvent::ITM>, joins the payload of
+the instrumentation packets (the C<ITM> stimulus ports) and prints it line by
+line. Every line starts with the local time (C<YYYY-MM-DD HH:MM:SS>) and the
+label C<< > >>. Packets of other kinds (synchronisation, overflow, hardware
+source) are ignored, and the program never prints colour codes. It is the same reader as L<itm_read_simple>, kept under both names.
+
+A trailing carriage return of a line is removed, so targets that print C<\r\n>
+give clean lines. What the target sent after its last newline is printed as a
+line of its own when the stream ends.
+
+=head1 ARGUMENTS
+
+=over 4
+
+=item C<filename>
+
+The file, fifo or device to read. Required. A fifo is opened read-write, so
+the program keeps waiting when the writer closes it; a character device is
+opened without a controlling terminal; a regular file is read to its end.
+
+=item C<command>
+
+Optional. Everything after the file name is run as a command next to the
+reader (for example openocd). Its standard output is printed with the label
+C<< > >> and its standard error with C<< 2> >> to STDERR, also one timestamped
+line each. The program does not end when the command does: it ends when the
+stream ends, so output of a command that is still running at that moment may
+be cut off.
+
+=back
+
+=head1 EXIT CODES
+
+=over 4
+
+=item C<0>
+
+The stream ended. The reason is printed on STDERR: C<EOF> at the end of the
+file, or C<1: message> when reading failed (a directory, a vanished device).
+
+=item C<255>
+
+No file name was given; the usage line is printed on STDERR.
+
+=item any other number
+
+The file could not be opened: the exit code is the errno of the failure (2
+for a file that does not exist), the message names the file.
+
+=back
+
+=seealso
+
+L<AnyEvent::ITM>, L<ITM>, L<itm_read_simple>
 
 =cut

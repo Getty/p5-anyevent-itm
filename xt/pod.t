@@ -10,7 +10,7 @@ use B ();
 # standard tools do not know it (podchecker: "Unknown directive: =method"),
 # so they would reject or ignore the very commands that document the module.
 # Instead every public sub (own, not imported, no leading underscore, no imported constant) of
-# AnyEvent::ITM must have a "=method NAME" (or "=head2 NAME") entry.
+# AnyEvent::ITM must have a "=method NAME" (or "=func NAME", "=head2 NAME") entry.
 
 use AnyEvent::ITM;
 
@@ -19,7 +19,7 @@ open my $fh, '<', $pm or die "read $pm: $!";
 my $src = do { local $/; <$fh> };
 close $fh;
 
-my %documented = map { $_ => 1 } $src =~ /^=(?:method|head2)\s+(\w+)/mg;
+my %documented = map { $_ => 1 } $src =~ /^=(?:method|func|head2)\s+(\w+)/mg;
 
 my @public;
 {

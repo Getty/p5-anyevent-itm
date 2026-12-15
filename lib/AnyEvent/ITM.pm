@@ -16,6 +16,10 @@ use ITM;
 use Fcntl qw(O_RDONLY O_RDWR O_NONBLOCK O_NOCTTY);
 use AnyEvent::Util qw(portable_pipe);
 
+# Fcntl exports O_NONBLOCK everywhere but calling it croaks where the platform
+# has no such macro (MSWin32); 0 then leaves the flag out and sysopen decides.
+my $O_NONBLOCK = eval { O_NONBLOCK() } || 0;
+
 AnyEvent::Handle::register_read_type(itm => sub {
   my ( $self, $cb ) = @_;
   sub {
@@ -83,9 +87,9 @@ sub handle {
   # Choose flags so open won't block
   my $flags;
   if (-p $file) {
-    $flags = O_RDWR | O_NONBLOCK;
+    $flags = O_RDWR | $O_NONBLOCK;
   } else {
-    $flags = O_RDONLY | O_NONBLOCK;
+    $flags = O_RDONLY | $O_NONBLOCK;
     $flags |= O_NOCTTY if -c $file;
   }
 
@@ -132,6 +136,11 @@ opened.
 The optional C<$cv> receives C<EOF> at the end of the file and
 C<"$fatal: $message"> on a read error; the handle is destroyed in both
 cases. Without C<$cv> the method waits for one of them before it returns.
+
+Windows is not supported: L<AnyEvent> can only watch sockets there, so a file,
+pipe or serial device cannot be watched, and there is no non-blocking open
+flag. The method then still fails cleanly with the C<sysopen> error instead
+of dying on a missing C<O_NONBLOCK>.
 
 =cut
 

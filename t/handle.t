@@ -5,6 +5,9 @@ use Fcntl qw( F_GETFL O_ACCMODE O_RDONLY O_RDWR O_WRONLY O_NONBLOCK );
 use File::Temp qw( tempdir );
 use POSIX ();
 use Test::More;
+
+plan skip_all => 'handle() is not supported on MSWin32: AnyEvent only watches sockets there'
+  if $^O eq 'MSWin32';
 use AnyEvent;
 use AnyEvent::ITM;
 

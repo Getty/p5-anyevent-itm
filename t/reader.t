@@ -64,7 +64,8 @@ local $SIG{__WARN__} = sub { push @warnings, @_ };
 }
 
 # a file named 0 is a file
-{
+SKIP: {
+  skip 'handle() cannot watch a file on MSWin32', 2 if $^O eq 'MSWin32';
   my $dir = tempdir( CLEANUP => 1 );
   my $cwd = getcwd;
   chdir $dir or die "chdir $dir: $!";

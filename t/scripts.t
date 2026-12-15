@@ -4,6 +4,9 @@ use warnings;
 use File::Temp qw( tempdir );
 use Test::More;
 
+plan skip_all => 'the scripts read through handle(), which is not supported on MSWin32'
+  if $^O eq 'MSWin32';
+
 my $dir = tempdir( CLEANUP => 1 );
 
 # Tests may point at another copy of a script (e.g. the pre-fix one).

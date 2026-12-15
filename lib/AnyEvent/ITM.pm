@@ -107,7 +107,10 @@ sub handle {
 
 =method handle
 
-  my $handle = AnyEvent::ITM->handle($file, sub { my ( $handle, $itm ) = @_; ... }, $cv);
+  my $handle = AnyEvent::ITM->handle($file, sub {
+    my ( $handle, $itm ) = @_;
+    ...
+  }, $cv);
 
 Opens C<$file> non-blocking and calls the callback with C<($handle, $itm)>
 for every packet read from it. A pipe is opened read-write, so it stays open
@@ -129,7 +132,8 @@ sub run_cmd {
   my ($out_r, $out_w) = portable_pipe;
   my ($err_r, $err_w) = portable_pipe;
 
-  my $proc = AnyEvent::Util::run_cmd \@cmd, '>' => $out_w, '2>' => $err_w, close_all => 1;
+  my $proc = AnyEvent::Util::run_cmd \@cmd,
+    '>' => $out_w, '2>' => $err_w, close_all => 1;
 
   close $out_w;
   close $err_w;
@@ -241,8 +245,8 @@ It follows these rules:
 
 =item * The callback gets C<($handle, $itm_object)>.
 
-=item * A successful read consumes exactly one packet: the header byte plus the
-payload the header announces.
+=item * A successful read consumes exactly one packet: the header byte plus
+the payload the header announces.
 
 =item * A partial packet is never consumed. The read waits for more data and
 returns without calling the callback.

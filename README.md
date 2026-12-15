@@ -1,10 +1,10 @@
 # AnyEvent::ITM
 
 Reads ITM/SWO instrumentation trace streams of ARM Cortex-M targets inside an
-[AnyEvent](https://metacpan.org/pod/AnyEvent) event loop. It is a thin layer on
-top of the [ITM](https://metacpan.org/pod/ITM) distribution, which decodes the
-wire format: this one frames packets out of a byte stream and hands them to a
-callback.
+[AnyEvent](https://metacpan.org/pod/AnyEvent) event loop. It is a thin layer
+on top of the [ITM](https://metacpan.org/pod/ITM) distribution, which
+decodes the wire format: this one frames packets out of a byte stream and
+hands them to a callback.
 
 ## Installation
 
@@ -36,7 +36,8 @@ and never a partial one.
 ## What is in it
 
 - `AnyEvent::ITM->handle($file, $callback, $cv)` - opens a file, fifo or
-  character device non-blocking and calls `$callback->($handle, $itm)` per packet
+  character device non-blocking and calls `$callback->($handle, $itm)` per
+  packet
 - `AnyEvent::ITM->run_cmd(@command)` - runs a command alongside and prints its
   output as timestamped lines
 - `AnyEvent::ITM::print_ts($label, $line)` - prints one timestamped line
@@ -52,8 +53,8 @@ and never a partial one.
 itm_read_simple openocd.itmlog openocd -f board.cfg
 ```
 
-Exit code 0 when the stream ended, 255 without a file name, otherwise the errno
-of a failed open.
+Exit code 0 when the stream ended, 255 without a file name, otherwise the
+errno of a failed open.
 
 ## Documentation
 

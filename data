@@ -1,0 +1,38 @@
+---
+class: standard
+completed: 2026-12-15T00:31:55Z
+created: 2026-12-14T23:42:44Z
+id: 7
+priority: medium
+started: 2026-12-14T23:45:52Z
+status: done
+tags:
+- release
+- standard
+title: 'Release-ready: bring the dist to the current house standard'
+updated: 2026-12-15T00:31:55Z
+---
+
+Goal: the next release can be cut from main as it stands. A thin pass, no new features.
+
+- Check the dist against the current house standard: skills getty-perl-distribution and
+  getty-perl-core, and the POD of the installed [@Author::GETTY] (0.330): dist.ini, cpanfile,
+  Changes, README.md, LICENSE, CI workflow, `$VERSION` in every module and program, `# ABSTRACT`
+  in ASCII. Fix what deviates.
+- cpanfile complete: every module that lib/, bin/ and t/ load is declared in its phase or ships
+  with perl from the declared minimum on. The minimum perl is declared and proven (perlver plus
+  one container run with exactly that perl; the perl before it really fails).
+- Tests run with the requires only: a test that needs a recommends/suggests module checks it at
+  runtime and skips. Offline tests need no network.
+- `prove -lr t/`, `dzil build` and `dzil test --release` (author tests) are green.
+- Every visible change gets a line under `{{$NEXT}}` in Changes; the existing entries stay.
+- Not part of this card: new features, refactors beyond what the standard needs, version bumps,
+  tags, releases.
+
+2026-12-15 00:09 rel-1215: Commits 3b940c4 Version 0.200, 894c5a5 cpanfile perl 5.008 + ITM 0.200, 3564e86 run_cmd last line, 644a53f EOF once, 70418d5 croak on missing args, fec9d5d POD, 3b8eef1 README, Changes commit last. prove -lr t 126 tests green; dzil build + dzil test --release green; perl:5.8 (5.8.9) container green (needs namespace::clean for ITM checkout). Also found: ITM checkout now requires namespace::clean; bundle.bat kept in dist (no rule against, PAR::Packer develop dep). Vorschlag: run_cmd reports exit code 0 for a signal-killed command (documented, not changed).
+
+ready for review on branch rel-1215
+
+2026-12-15 00:28 rel-1215 review round: fixes committed (hang guard, blessed callbacks, Changes, POD wrapping, MSWin32 skips); suite 137 tests green, dzil test --release green, perl 5.8.9 green
+
+review fixes done

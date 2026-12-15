@@ -8,8 +8,9 @@ Revision history for AnyEvent-ITM
     ("EOF"), not twice
   - the itm read type treats an empty buffer as "nothing there yet" and
     returns 0 instead of warning and reporting an overflow packet
-  - handle() croaks without a file or without a code callback, and
-    print_ts treats an undef line as empty; before, they warned or hung
+  - handle() croaks without a file or without a code callback (a blessed
+    code reference or an object overloading &{} is accepted), and print_ts
+    treats an undef line as empty; before, they warned or hung
   - handle() and run_cmd() croak instead of die, so the message names the
     caller's file and line
   - itm_read_simple and itm_read_nocolor accept a file named 0
@@ -21,14 +22,9 @@ Revision history for AnyEvent-ITM
     command
   - complete documentation: SYNOPSIS, the rules of the itm read type, every
     function, and usage, arguments and exit codes of both programs
-  - the cpanfile declares the minimum perl (5.008, tested with 5.8.9),
-    AnyEvent 7.17, ITM 0.200, Carp and Fcntl; PAR::Packer, which bundle.bat
-    calls, is a develop dependency
-  - every file under lib/ and bin/ declares its own $VERSION; the
-    distribution is built with Dist::Zilla, with a committed LICENSE and
-    README.md, a generated SUPPORT section (IRC channel #hardware) and CI on
-    Linux; the tests pin the framing rules, handle(), run_cmd() and both
-    programs
+  - the minimum perl is declared (5.008, tested with 5.8.9) and the minimum
+    versions of the dependencies are pinned: AnyEvent 7.17, ITM 0.200
+  - the POD has a generated SUPPORT section (IRC channel #hardware)
 
 0.100     2025-08-17
 

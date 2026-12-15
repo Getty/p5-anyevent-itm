@@ -97,6 +97,7 @@ sub wait_for {
   local $SIG{__WARN__} = sub { push @warn, @_ };
   eval { AnyEvent::ITM->handle( undef, sub { } ) };
   like( $@, qr/\Ahandle: no file at \Q$0\E line \d+/, 'no file: croaks' );
+  my $guard = AE::timer 30, 0, sub { BAIL_OUT('handle() hangs without a callback') };
   eval { AnyEvent::ITM->handle( "$dir/stream.itm" ) };
   like( $@, qr/\Ahandle: no callback at \Q$0\E line \d+/, 'no callback: croaks' );
   eval { AnyEvent::ITM->handle( "$dir/stream.itm", 'not code' ) };

@@ -40,6 +40,7 @@ sub _ts {
 
 sub print_ts {
   my ( $label, $line ) = @_;
+  $line = '' unless defined $line;
   chomp $line;
   if ($label eq '2>') {
     print STDERR _ts()." $label $line\n";
@@ -61,6 +62,9 @@ function, not a method.
 
 sub handle {
   my ( $class, $file, $payload_sub, $cv ) = @_;
+
+  croak 'handle: no file' unless defined $file && length $file;
+  croak 'handle: no callback' unless ref $payload_sub eq 'CODE';
 
   my $has_cv = defined $cv ? 1 : 0;
 

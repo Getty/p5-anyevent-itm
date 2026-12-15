@@ -69,6 +69,20 @@ is( $cmd->{exit_code}, 0, 'exit_code is 0 when a signal ended it' );
   like( $err, qr/ 2> two\n.* 2> three\n\z/s, 'unterminated stderr line is printed after the complete one' );
 }
 
+{
+  my @warn;
+  local $SIG{__WARN__} = sub { push @warn, @_ };
+  open my $save, '>&', \*STDOUT or die "dup: $!";
+  my $out = q{};
+  close STDOUT;
+  open STDOUT, '>', \$out or die "redirect: $!";
+  AnyEvent::ITM::print_ts( '>', undef );
+  close STDOUT;
+  open STDOUT, '>&', $save or die "restore: $!";
+  like( $out, qr/ > \n\z/, 'print_ts prints an empty line for undef' );
+  is( scalar @warn, 0, 'print_ts(undef) raises no warning' ) or diag(@warn);
+}
+
 eval { AnyEvent::ITM->run_cmd() };
 like( $@, qr/no command/, 'run_cmd without a command dies' );
 

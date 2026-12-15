@@ -91,4 +91,17 @@ sub wait_for {
     'missing file: croaks with the caller location' );
 }
 
+# missing arguments croak at the caller's line, without warnings
+{
+  my @warn;
+  local $SIG{__WARN__} = sub { push @warn, @_ };
+  eval { AnyEvent::ITM->handle( undef, sub { } ) };
+  like( $@, qr/\Ahandle: no file at \Q$0\E line \d+/, 'no file: croaks' );
+  eval { AnyEvent::ITM->handle( "$dir/stream.itm" ) };
+  like( $@, qr/\Ahandle: no callback at \Q$0\E line \d+/, 'no callback: croaks' );
+  eval { AnyEvent::ITM->handle( "$dir/stream.itm", 'not code' ) };
+  like( $@, qr/\Ahandle: no callback at/, 'a callback that is not code: croaks' );
+  is( scalar @warn, 0, 'missing arguments raise no warning' ) or diag(@warn);
+}
+
 done_testing;

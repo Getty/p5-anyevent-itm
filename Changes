@@ -2,8 +2,8 @@ Revision history for AnyEvent-ITM
 
 {{$NEXT}}
 
-  - handle() fails with its sysopen error where Fcntl has no O_NONBLOCK
-    (Windows), not with a Fcntl croak; the POD says Windows is not supported
+  - handle() reports a missing file with its sysopen error where Fcntl has no
+    O_NONBLOCK (Windows); the POD says Windows is not supported
   - Tests skip handle() and the programs on Windows
   - run_cmd prints the last line of a command's output even when it has no
     newline, on stdout and on stderr; before, it was dropped

@@ -138,9 +138,7 @@ C<"$fatal: $message"> on a read error; the handle is destroyed in both
 cases. Without C<$cv> the method waits for one of them before it returns.
 
 Windows is not supported: L<AnyEvent> can only watch sockets there, so a file,
-pipe or serial device cannot be watched, and there is no non-blocking open
-flag. The method then still fails cleanly with the C<sysopen> error instead
-of dying on a missing C<O_NONBLOCK>.
+pipe or serial device cannot be watched.
 
 =cut
 

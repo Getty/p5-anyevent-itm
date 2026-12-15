@@ -1,9 +1,21 @@
 # AnyEvent::ITM
 
-Reads ITM/SWD instrumentation trace streams inside an AnyEvent event loop. It
-is a thin layer on top of the `ITM` distribution, which decodes the wire
-format: this one frames packets out of a byte stream and hands them to a
+Reads ITM/SWO instrumentation trace streams of ARM Cortex-M targets inside an
+[AnyEvent](https://metacpan.org/pod/AnyEvent) event loop. It is a thin layer on
+top of the [ITM](https://metacpan.org/pod/ITM) distribution, which decodes the
+wire format: this one frames packets out of a byte stream and hands them to a
 callback.
+
+## Installation
+
+    cpanm AnyEvent::ITM
+
+It needs perl 5.8 or newer, AnyEvent and ITM. From a checkout:
+
+    cpanm --installdeps .
+    prove -lr t/
+
+## Example
 
 ```perl
 use AnyEvent;
@@ -14,31 +26,38 @@ AnyEvent::ITM->handle( '/dev/ttyACM0', sub {
   my ( $handle, $itm ) = @_;
   print $itm->payload if ref($itm) eq 'ITM::Instrumentation';
 }, $cv );
-warn $cv->recv;
+warn $cv->recv;    # "EOF", or "$fatal: $message" on a read error
 ```
 
 Loading the module registers the `itm` read type with `AnyEvent::Handle`;
 `$handle->push_read( itm => $callback )` consumes exactly one packet per call
 and never a partial one.
 
-## Scripts
+## What is in it
 
-- `itm_read_simple` - prints the instrumentation payloads of a file, pipe or
-  device as timestamped lines
-- `itm_read_nocolor` - the same reader
+- `AnyEvent::ITM->handle($file, $callback, $cv)` - opens a file, fifo or
+  character device non-blocking and calls `$callback->($handle, $itm)` per packet
+- `AnyEvent::ITM->run_cmd(@command)` - runs a command alongside and prints its
+  output as timestamped lines
+- `AnyEvent::ITM::print_ts($label, $line)` - prints one timestamped line
 
-Both take the file as first argument and an optional command to run
-alongside, whose output is timestamped too.
+## Programs
+
+- `itm_read_simple` - prints the instrumentation payloads of a file, fifo or
+  device as timestamped lines (`2026-12-15 10:31:07 > hello`), optionally
+  running a command such as openocd alongside
+- `itm_read_nocolor` - the same reader under its second name
+
+```
+itm_read_simple openocd.itmlog openocd -f board.cfg
+```
+
+Exit code 0 when the stream ended, 255 without a file name, otherwise the errno
+of a failed open.
 
 ## Documentation
 
-The POD of `AnyEvent::ITM` and of both scripts is the reference:
-`perldoc AnyEvent::ITM`.
-
-## Installation
-
-    cpanm --installdeps .
-    prove -lr t/
+The POD is the reference: `perldoc AnyEvent::ITM`, `perldoc itm_read_simple`.
 
 ## Support
 

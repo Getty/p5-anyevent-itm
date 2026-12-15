@@ -1,0 +1,20 @@
+---
+class: standard
+completed: 2026-12-15T02:57:08Z
+created: 2026-12-15T01:56:19Z
+id: 8
+priority: high
+started: 2026-12-15T01:57:16Z
+status: done
+tags:
+- windows
+- bug
+title: 'Windows: O_NONBLOCK is missing in Fcntl, and handle() cannot work there'
+updated: 2026-12-15T02:57:08Z
+---
+
+Smoke on Windows (Strawberry 5.42): "Your vendor has not defined Fcntl macro O_NONBLOCK, used at lib/AnyEvent/ITM.pm line 78" -- handle() calls O_NONBLOCK unconditionally (lib/AnyEvent/ITM.pm:86-89), so t/handle.t runs no subtest and t/reader.t dies after test 15. t/scripts.t builds a shell command with single quotes and >'$out' redirects, which cmd.exe does not understand. AnyEvent on Win32 can only watch sockets, so a file or serial device handle cannot be watched there at all. Build: take O_NONBLOCK defensively (0 when Fcntl lacks it) so handle() fails with a clean sysopen error instead of a Fcntl croak; skip t/handle.t, the handle() parts of t/reader.t and t/scripts.t on MSWin32 with a reason; say in the POD of handle() that Windows is not supported. Red proof for the code change: a test that fakes the missing macro.
+
+to review
+
+Commit 694b2bc on branch win. Red proof: t/nonblock.t against the old lib dies with the Fcntl 'vendor' croak. Faked macro only; real Windows run still needed. The sysopen-error test in t/reader.t stays on Windows (it exercises the fix).

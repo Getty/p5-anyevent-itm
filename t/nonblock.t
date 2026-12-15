@@ -25,16 +25,21 @@ like( $@, qr/\Asysopen \Q$dir\E\/missing: No such file or directory at \Q$0\E li
 unlike( $@, qr/vendor/, 'missing O_NONBLOCK: no Fcntl error' );
 
 # and a file that exists still opens and is read
-my $file = "$dir/stream.itm";
-open my $fh, '>:raw', $file or die "write $file: $!";
-print $fh "\x02ab";
-close $fh;
+SKIP: {
+  skip 'handle() cannot watch a file on MSWin32: AnyEvent only watches sockets there', 2
+    if $^O eq 'MSWin32';
 
-my @packets;
-my $cv = AE::cv;
-my $guard = AE::timer 10, 0, sub { $cv->send('timeout') };
-my $handle = AnyEvent::ITM->handle( $file, sub { push @packets, $_[1] }, $cv );
-is( $cv->recv, 'EOF', 'missing O_NONBLOCK: a regular file is read to EOF' );
-is( scalar @packets, 1, 'missing O_NONBLOCK: the packet arrives' );
+  my $file = "$dir/stream.itm";
+  open my $fh, '>:raw', $file or die "write $file: $!";
+  print $fh "\x02ab";
+  close $fh;
+
+  my @packets;
+  my $cv = AE::cv;
+  my $guard = AE::timer 10, 0, sub { $cv->send('timeout') };
+  my $handle = AnyEvent::ITM->handle( $file, sub { push @packets, $_[1] }, $cv );
+  is( $cv->recv, 'EOF', 'missing O_NONBLOCK: a regular file is read to EOF' );
+  is( scalar @packets, 1, 'missing O_NONBLOCK: the packet arrives' );
+}
 
 done_testing;

@@ -49,32 +49,36 @@ sub wait_for {
 }
 
 # FIFO: read-write, so the reader stays open when the writer goes away
-{
-  my $fifo = "$dir/stream.fifo";
-  POSIX::mkfifo( $fifo, 0600 ) or die "mkfifo $fifo: $!";
+SKIP: {
+  skip 'mkfifo is not available on MSWin32', 4 if $^O eq 'MSWin32';
 
-  my $cv = AE::cv;
-  my ( $handle, $packets, $flags ) = open_handle( $fifo, $cv );
-  is( $flags & O_ACCMODE, O_RDWR, 'pipe: opened read-write' );
-  ok( $flags & O_NONBLOCK, 'pipe: opened non-blocking' );
+    my $fifo = "$dir/stream.fifo";
+    POSIX::mkfifo( $fifo, 0600 ) or die "mkfifo $fifo: $!";
 
-  sysopen( my $w, $fifo, O_WRONLY | O_NONBLOCK ) or die "open writer: $!";
-  syswrite( $w, $stream ) == length $stream or die "write: $!";
-  close $w;
+    my $cv = AE::cv;
+    my ( $handle, $packets, $flags ) = open_handle( $fifo, $cv );
+    is( $flags & O_ACCMODE, O_RDWR, 'pipe: opened read-write' );
+    ok( $flags & O_NONBLOCK, 'pipe: opened non-blocking' );
 
-  is( wait_for( $cv, 1 ), 'idle', 'pipe: no EOF after the writer closed' );
-  is( scalar @{$packets}, 2, 'pipe: both packets reached the callback' );
-  $handle->destroy;
+    sysopen( my $w, $fifo, O_WRONLY | O_NONBLOCK ) or die "open writer: $!";
+    syswrite( $w, $stream ) == length $stream or die "write: $!";
+    close $w;
+
+    is( wait_for( $cv, 1 ), 'idle', 'pipe: no EOF after the writer closed' );
+    is( scalar @{$packets}, 2, 'pipe: both packets reached the callback' );
+    $handle->destroy;
 }
 
 # character device: read-only, non-blocking, EOF at once
-{
-  my $cv = AE::cv;
-  my ( $handle, $packets, $flags ) = open_handle( '/dev/null', $cv );
-  is( $flags & O_ACCMODE, O_RDONLY, 'character device: opened read-only' );
-  ok( $flags & O_NONBLOCK, 'character device: opened non-blocking' );
-  is( wait_for( $cv, 10 ), 'EOF', 'character device: the cv receives EOF' );
-  is( scalar @{$packets}, 0, 'character device: no packet' );
+SKIP: {
+  skip 'there is no /dev/null on MSWin32', 4 if $^O eq 'MSWin32';
+
+    my $cv = AE::cv;
+    my ( $handle, $packets, $flags ) = open_handle( '/dev/null', $cv );
+    is( $flags & O_ACCMODE, O_RDONLY, 'character device: opened read-only' );
+    ok( $flags & O_NONBLOCK, 'character device: opened non-blocking' );
+    is( wait_for( $cv, 10 ), 'EOF', 'character device: the cv receives EOF' );
+    is( scalar @{$packets}, 0, 'character device: no packet' );
 }
 
 # a read error is sent as "$fatal: $message"; reading a directory fails

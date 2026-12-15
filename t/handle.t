@@ -105,4 +105,26 @@ sub wait_for {
   is( scalar @warn, 0, 'missing arguments raise no warning' ) or diag(@warn);
 }
 
+# a blessed code reference and an object overloading &{} are callbacks too
+{
+  package Local::CallbackObject;
+  use overload '&{}' => sub { my $self = shift; sub { push @{$self->{got}}, $_[1] } }, fallback => 1;
+
+  package main;
+  my $file = "$dir/stream.itm";
+
+  my @got;
+  my $cv = AE::cv;
+  my $blessed = bless sub { push @got, $_[1] }, 'Local::BlessedCode';
+  my $handle = AnyEvent::ITM->handle( $file, $blessed, $cv );
+  is( wait_for( $cv, 10 ), 'EOF', 'blessed code reference: accepted' );
+  is( scalar @got, 2, 'blessed code reference: both packets arrive' );
+
+  my $object = bless { got => [] }, 'Local::CallbackObject';
+  $cv = AE::cv;
+  $handle = AnyEvent::ITM->handle( $file, $object, $cv );
+  is( wait_for( $cv, 10 ), 'EOF', 'object overloading &{}: accepted' );
+  is( scalar @{ $object->{got} }, 2, 'object overloading &{}: both packets arrive' );
+}
+
 done_testing;

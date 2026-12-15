@@ -10,6 +10,8 @@ use bytes;
 use AnyEvent;
 use AnyEvent::Handle;
 use Carp qw( croak );
+use overload ();
+use Scalar::Util qw( blessed reftype );
 use ITM;
 use Fcntl qw(O_RDONLY O_RDWR O_NONBLOCK O_NOCTTY);
 use AnyEvent::Util qw(portable_pipe);
@@ -31,6 +33,14 @@ AnyEvent::Handle::register_read_type(itm => sub {
     return 0;
   };
 });
+
+# a code reference, blessed or not, or an object that overloads &{}
+sub _is_code {
+  my ( $cb ) = @_;
+  return unless ref $cb;
+  return 1 if reftype($cb) eq 'CODE';
+  return blessed($cb) && overload::Method( $cb, '&{}' ) ? 1 : 0;
+}
 
 sub _ts {
   my @t = localtime;
@@ -64,7 +74,7 @@ sub handle {
   my ( $class, $file, $payload_sub, $cv ) = @_;
 
   croak 'handle: no file' unless defined $file && length $file;
-  croak 'handle: no callback' unless ref $payload_sub eq 'CODE';
+  croak 'handle: no callback' unless _is_code($payload_sub);
 
   my $has_cv = defined $cv ? 1 : 0;
 
